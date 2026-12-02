@@ -318,6 +318,50 @@ flows:
             # Portal that the demo seeds below build on. See cUnite_FormBuilder#659.
             1.1:
                 flow: formbuilder:npc_org_setup
+            # Outcome Management is on in orgs/npc.json, but its objects stay hidden until the
+            # admin has the license and permission set. Demo only: clients assign their own (#115).
+            1.2:
+                task: assign_permission_set_licenses
+                options:
+                    api_names: OutcomeManagementPsl
+                ignore_failure: True
+            1.3:
+                task: assign_permission_sets
+                options:
+                    api_names: OutcomeManagement
+                ui_options:
+                    name: "Assign Outcome Management to the admin"
+            # Indicator planner (#116), demo orgs only: its own package folder. Never in install_npc or install_npc_client,
+            # which deploy to every budget client, and none of them has the planner.
+            1.4:
+                task: deploy
+                options:
+                    path: force-app-planner
+                ui_options:
+                    name: "Deploy the indicator planner"
+            1.41:
+                task: assign_permission_sets
+                options:
+                    api_names: Indicator_Planner_Admin,Indicator_Planner_Admin_Fields
+                ui_options:
+                    name: "Assign the indicator planner admin sets"
+            # Indicator planner NPC wiring (#153), demo orgs only: the host lookups on Individual
+            # Application and Funding Opportunity, their field grants, the portal sharing set and
+            # the Template sharing rule. Never in a client flow; clients add these by hand (setup guide).
+            1.45:
+                task: deploy
+                options:
+                    path: unpackaged/config/npc_planner
+                    namespace_inject: FlowToolKit
+                    unmanaged: True
+                ui_options:
+                    name: "Deploy the indicator planner NPC wiring"
+            1.46:
+                task: assign_permission_sets
+                options:
+                    api_names: Indicator_Planner_NPC_Admin_Fields
+                ui_options:
+                    name: "Assign the indicator planner NPC admin set"
             # DEMO ONLY - deliberately NOT in unpackaged/config/npc, because that path
             # is deployed to CLIENT orgs by install_npc_client and clients place the
             # component themselves (they own their page layouts; the NPC Client Org
@@ -332,6 +376,21 @@ flows:
                     unmanaged: True
                 ui_options:
                     name: "Deploy the demo record pages and the claim demo flow"
+            # Demo only: Outcome Management record pages, layouts and the Grants and Impact app (#115).
+            1.55:
+                task: deploy
+                options:
+                    path: unpackaged/config/npc_outcomes_demo
+                    namespace_inject: FlowToolKit
+                    unmanaged: True
+                ui_options:
+                    name: "Deploy the Outcome Management demo pages and app"
+            1.56:
+                task: assign_permission_sets
+                options:
+                    api_names: Grants_And_Impact_Demo
+                ui_options:
+                    name: "Assign the Grants and Impact demo app"
             # Demo-only access to the newer grantmaking application objects (#67). Kept out of
             # unpackaged/config/npc because ApplicationForm needs the Public Sector features and a
             # client org without them would fail the whole client bundle deploy.
@@ -381,6 +440,20 @@ flows:
                     path: scripts/seed_npc_demo_action_plans.apex
                 ui_options:
                     name: "Seed the grant lifecycle action plan templates"
+            # Needs Outcome Management from step 1.3 and the Riverside application from install_npc (#115).
+            1.97:
+                task: execute_anon_soap
+                options:
+                    path: scripts/seed_npc_demo_outcomes.apex
+                ui_options:
+                    name: "Seed the Outcome Management demo (indicators, outcomes, applications)"
+            # Indicator planner demo (#118): a program whose indicators await their periods. Needs 1.4.
+            1.98:
+                task: execute_anon_soap
+                options:
+                    path: scripts/seed_npc_demo_indicator_planner.apex
+                ui_options:
+                    name: "Seed the indicator planner demo"
             # The Grantmaking Portal is created by formbuilder:npc_org_setup at step 1.1.
 
     #   cci flow run ofm_dev_org --org ofm
@@ -454,7 +527,38 @@ tasks:
             branch: "main"
             create_release: true
             release_body: true
-            include: [ "cumulusci.yml","sfdx-project.json","orgs/","README.md","unpackaged/","scripts/","documents/","tasks/" ]
+            # The indicator planner and the Outcome Management demo are not released yet (release 0.27.0.1, Bobby:
+            # "A, budget fixes only"), so their folders, seed scripts and setup guide stay out of the public copy, and the
+            # public repo gets a project file and a docs index without them (config/public, renamed on the way). When the
+            # planner ships, go back to whole folders: "unpackaged/", "scripts/", "documents/", and drop the renames.
+            include:
+                - "cumulusci.yml"
+                - "orgs/"
+                - "README.md"
+                - "tasks/"
+                - "unpackaged/config/npc/"
+                - "unpackaged/config/npc_demo/"
+                - "unpackaged/config/ofm/"
+                - "scripts/assert_org_release.sh"
+                - "scripts/seed_npc_budget.apex"
+                - "scripts/seed_npc_demo_action_plans.apex"
+                - "scripts/seed_npc_demo_application_form.apex"
+                - "scripts/seed_npc_demo_party.apex"
+                - "scripts/seed_npc_demo_portal_users.apex"
+                - "scripts/seed_ofm_budget.apex"
+                - "documents/README.md"
+                - "documents/configuration/mapping-your-data-model.md"
+                - "documents/features/"
+                - "documents/getting-started/"
+                - "documents/integrations/"
+                - "documents/screenshots/"
+                - "config/public/sfdx-project.json"
+                - "config/public/SUMMARY.md"
+            renames:
+                - local: "config/public/sfdx-project.json"
+                  target: "sfdx-project.json"
+                - local: "config/public/SUMMARY.md"
+                  target: "documents/SUMMARY.md"
 
     robot:
         options:
